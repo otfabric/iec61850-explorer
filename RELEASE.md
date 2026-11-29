@@ -2,6 +2,19 @@
 
 Release notes, newest first. Each release has a section headed `## vX.Y.Z` with `**Date:**` and `**Previous release:**` lines, ending with a line `---`; the Release workflow publishes that section.
 
+## v0.14.3
+
+**Date:** 2026-11-29
+**Previous release:** v0.14.2
+
+No feature is added or changed.
+
+### Changed
+
+- Built on go-iec61850 v1.24.0 (was v1.23.1), go-mms v1.12.0 (was v1.11.1) and go-mms-trace v0.4.3 (was v0.4.2) (go-iec61850 RELEASE.md, v1.24.0; go-mms RELEASE.md, v1.12.0; go-mms-trace RELEASE.md, v0.4.3). Report subscriptions reassemble segmented reports per RptID, so interleaved segmented reports of several report control blocks are no longer lost, and segments that do not form one report are dropped instead of the first segment being shown as the report.
+
+---
+
 ## v0.14.2
 
 **Date:** 2026-11-16
