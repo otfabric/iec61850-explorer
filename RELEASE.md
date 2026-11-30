@@ -2,6 +2,20 @@
 
 Release notes, newest first. Each release has a section headed `## vX.Y.Z` with `**Date:**` and `**Previous release:**` lines, ending with a line `---`; the Release workflow publishes that section.
 
+## v0.14.4
+
+**Date:** 2026-11-30
+**Previous release:** v0.14.3
+
+No feature is added or changed.
+
+### Changed
+
+- Built on go-iec61850 v1.25.0 (was v1.24.0), go-mms v1.13.0 (was v1.12.0) and go-mms-trace v0.4.4 (was v0.4.3), in the application and in the demo set (go-iec61850 RELEASE.md, v1.25.0; go-mms RELEASE.md, v1.13.0; go-mms-trace RELEASE.md, v0.4.4). The explorer is an MMS client: the server decision points and security events of these releases do not apply to it, and Observe mode's allow-list (`internal/readonly.Services`) is unchanged. On the client side, when an MMS callback of a session (the wire view's `RawHook`, a report handler) ends its goroutine with `runtime.Goexit`, the association now ends with an error instead of being reported as an orderly close. Trace analysis output is unchanged.
+- Tests: InitializeJournal, which go-mms v1.13.0 names as a service of its own (before, `Unknown`), is pinned as never allowed in Observe mode or by a Commission capability.
+
+---
+
 ## v0.14.3
 
 **Date:** 2026-11-29

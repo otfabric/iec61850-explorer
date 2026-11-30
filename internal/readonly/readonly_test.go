@@ -18,6 +18,9 @@ func TestNoStateChangingService(t *testing.T) {
 	forbidden := []mms.Service{
 		mms.ServiceWrite, mms.ServiceDefineNamedVariableList, mms.ServiceDeleteNamedVariableList,
 		mms.ServiceFileRename, mms.ServiceFileDelete, mms.ServiceObtainFile, mms.ServiceUnknown,
+		// InitializeJournal deletes journal entries; go-mms names it since
+		// v1.13.0 (before, ServiceUnknown).
+		mms.ServiceInitializeJournal,
 	}
 	for _, s := range forbidden {
 		if Allowed(s) {
