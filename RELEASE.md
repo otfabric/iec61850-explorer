@@ -2,6 +2,19 @@
 
 Release notes, newest first. Each release has a section headed `## vX.Y.Z` with `**Date:**` and `**Previous release:**` lines, ending with a line `---`; the Release workflow publishes that section.
 
+## v0.14.6
+
+**Date:** 2026-11-30
+**Previous release:** v0.14.5
+
+No feature is added or changed.
+
+### Changed
+
+- Built on go-iec61850 v1.25.2 (was v1.25.1) and go-mms-trace v0.4.8 (was v0.4.6), in the application and in the demo set (go-iec61850 RELEASE.md, v1.25.2; go-mms-trace RELEASE.md, v0.4.7 and v0.4.8). go-iec61850 v1.25.2 only changes when `rsession.Transport.Stats` counts a frame (`Received` before `Recv` can return it, `Sent` before the write; final values unchanged) and requires go-mms v1.14.0, which the explorer already uses; go-mms-trace v0.4.7 and v0.4.8 have no library code changes. Neither the application nor the demo set uses `rsession` (R-GOOSE/R-SV): the demo's GOOSE and SV scenarios encode Ethernet frames with the `goose` and `sv` packages. So users see no difference in the explorer's behaviour, Observe mode or trace analysis output.
+
+---
+
 ## v0.14.5
 
 **Date:** 2026-11-30

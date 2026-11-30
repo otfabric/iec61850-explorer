@@ -3,9 +3,9 @@ module github.com/otfabric/iec61850-explorer/demo
 go 1.26.0
 
 require (
-	github.com/otfabric/go-iec61850 v1.25.1
+	github.com/otfabric/go-iec61850 v1.25.2
 	github.com/otfabric/go-mms v1.14.0
-	github.com/otfabric/go-mms-trace v0.4.6
+	github.com/otfabric/go-mms-trace v0.4.8
 )
 
 require (
