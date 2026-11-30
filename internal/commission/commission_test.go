@@ -15,7 +15,7 @@ import (
 // TestServicesFollowCapabilities pins the allow-lists: each capability adds
 // only the services it needs, and none adds file changes or ObtainFile.
 func TestServicesFollowCapabilities(t *testing.T) {
-	never := []mms.Service{mms.ServiceFileRename, mms.ServiceFileDelete, mms.ServiceObtainFile, mms.ServiceUnknown}
+	never := []mms.Service{mms.ServiceFileRename, mms.ServiceFileDelete, mms.ServiceObtainFile, mms.ServiceUnknown, mms.ServiceInitializeJournal}
 	cases := map[string][]mms.Service{
 		model.CapWrite:         {mms.ServiceWrite},
 		model.CapReports:       {mms.ServiceWrite},
