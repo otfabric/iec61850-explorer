@@ -2,6 +2,19 @@
 
 Release notes, newest first. Each release has a section headed `## vX.Y.Z` with `**Date:**` and `**Previous release:**` lines, ending with a line `---`; the Release workflow publishes that section.
 
+## v0.14.5
+
+**Date:** 2026-11-30
+**Previous release:** v0.14.4
+
+No feature is added or changed.
+
+### Changed
+
+- Built on go-iec61850 v1.25.1 (was v1.25.0), go-mms v1.14.0 (was v1.13.0) and go-mms-trace v0.4.6 (was v0.4.4), in the application and in the demo set (go-iec61850 RELEASE.md, v1.25.1; go-mms RELEASE.md, v1.14.0; go-mms-trace RELEASE.md, v0.4.5 and v0.4.6). go-iec61850 v1.25.1 and go-mms-trace v0.4.5 and v0.4.6 have no library code changes. go-mms v1.14.0 adds `ServerOptions.LegacyServiceUnknown`, which reports InitializeJournal and GetDomainAttributes under the `Unknown` metrics and log label as before go-mms v1.13.0; it is off by default and neither the simulated IED nor the demo IEDs set it, so their service counts and the explorer's behaviour, Observe mode's allow-list and trace analysis output are unchanged.
+
+---
+
 ## v0.14.4
 
 **Date:** 2026-11-30
