@@ -6,7 +6,7 @@ require (
 	github.com/otfabric/go-cotp v1.4.2
 	github.com/otfabric/go-iec61850 v1.25.2
 	github.com/otfabric/go-iec61850-model v0.10.3
-	github.com/otfabric/go-mms v1.14.0
+	github.com/otfabric/go-mms v1.16.0
 	github.com/otfabric/go-mms-trace v0.4.8
 	github.com/wailsapp/wails/v3 v3.0.0-beta.29
 )
