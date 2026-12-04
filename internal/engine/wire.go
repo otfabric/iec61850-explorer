@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -144,7 +145,80 @@ func (e *Engine) Wire(_ context.Context, id string, operation uint64) (model.Wir
 	for _, u := range units {
 		out.Units = append(out.Units, wireUnitOf(u))
 	}
+	wireOrder(out.Units)
 	return out, nil
+}
+
+// wireOrder moves each request that was recorded after the unit
+// answering it to just before that unit. go-mms (v1.15.0 and later) calls
+// the send-side RawHook after the write, on the writing goroutine, so the
+// answer, which its reader hands to the receive-side hook, can reach the
+// recorder first. Requests and answers pair by association and PDU kind
+// (initiate, conclude, cancel, confirmed; a response or an error answers a
+// request) and, for confirmed and cancel PDUs, by invoke ID; an answer
+// whose request was recorded before it is left in place. Seq keeps the
+// order of capture.
+func wireOrder(units []model.WireUnit) {
+	open := map[wireKey]int{}
+	for i := 0; i < len(units); i++ {
+		if k, ok := wireKeyOf(units[i], "send"); ok {
+			open[k]++
+			continue
+		}
+		k, ok := wireKeyOf(units[i], "recv")
+		if !ok {
+			continue
+		}
+		if open[k] > 0 {
+			open[k]--
+			continue
+		}
+		for j := i + 1; j < len(units); j++ {
+			if rk, ok := wireKeyOf(units[j], "send"); ok && rk == k {
+				req := units[j]
+				copy(units[i+1:j+1], units[i:j])
+				units[i] = req
+				i++ // the answer, now at i, has its request
+				break
+			}
+		}
+	}
+}
+
+// wireKey pairs a request with its answer.
+type wireKey struct {
+	assoc, kind string
+	invokeID    uint32
+}
+
+// wireKeyOf returns the pairing key of a request (dir "send") or of an
+// answer (dir "recv"), and false for any other unit.
+func wireKeyOf(u model.WireUnit, dir string) (wireKey, bool) {
+	if u.Direction != dir || u.PDU == nil {
+		return wireKey{}, false
+	}
+	kind, ok := strings.CutSuffix(u.PDU.Kind, "-request")
+	if dir == "recv" {
+		kind, ok = strings.CutSuffix(u.PDU.Kind, "-response")
+		if !ok {
+			kind, ok = strings.CutSuffix(u.PDU.Kind, "-error")
+		}
+	}
+	if !ok {
+		return wireKey{}, false
+	}
+	k := wireKey{assoc: u.Association, kind: kind}
+	switch kind {
+	case "initiate", "conclude":
+		return k, true
+	case "confirmed", "cancel":
+		if u.PDU.InvokeID == nil {
+			return wireKey{}, false
+		}
+		k.invokeID = *u.PDU.InvokeID
+		return k, true
+	}
+	return wireKey{}, false
 }
 
 // wireUnitOf decodes a unit with go-mms.

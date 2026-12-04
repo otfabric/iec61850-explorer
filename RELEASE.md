@@ -2,6 +2,21 @@
 
 Release notes, newest first. Each release has a section headed `## vX.Y.Z` with `**Date:**` and `**Previous release:**` lines, ending with a line `---`; the Release workflow publishes that section.
 
+## v0.14.7
+
+**Date:** 2026-12-04
+**Previous release:** v0.14.6
+
+### Fixed
+
+- **The wire view lists each request before the unit that answers it.** go-mms v1.15.0 and later call the send-side `RawHook` after the write, so the answer to a request (an AARE, a confirmed response or error, a Conclude or Cancel response) can reach the recorder before the request and was then listed first. `Wire` now moves such a request to just before its answer, pairing them by association, PDU kind and, for confirmed and Cancel PDUs, invoke ID; a reused invoke ID pairs with the request that is still open. `seq` and `at` keep the order of capture. Test: `TestWireOrder`.
+
+### Changed
+
+- Built on go-mms v1.16.0 (was v1.14.0), in the application and in the demo set (go-mms RELEASE.md, v1.15.0 and v1.16.0). These releases fix GHSA-ch8g-43r6-prr8 in `iso.Listener`. The explorer is an MMS client and does not listen; only the demo set's IEDs (`make demo-ieds`, 127.0.0.1) do, and they now refuse connections beyond their handshake places at once. On the client side, `Close` and `Abort` of an association are bounded by their context, and the wire view's `RawHook` now runs after the write with its own copy of the unit (see Fixed). go-iec61850 stays at v1.25.2 and go-mms-trace at v0.4.8, so Observe mode and trace analysis output are unchanged.
+
+---
+
 ## v0.14.6
 
 **Date:** 2026-11-30
