@@ -96,6 +96,28 @@ The engine is the client side (go-mms associations to IEDs, pollers, grants, rep
 | L15 Shutdown(ctx) | `TestCloseWaitsForGoroutines`; the daemon's `start`/`stop` helper (`cmd/iec61850-explorerd/main_test.go`), `TestShutdownCutShort` and `TestShutdownUnusedConnection` | `Engine.Close` waits for its goroutines within 5 s; the daemon waits 5 s for its requests and then exits with status 1 |
 | L16 Close racing reconnect | n/a: no reconnect | |
 
+## Callback isolation matrix (C1 to C12)
+
+The callback regression rows C1 to C12 (otfabric/engineering `standards/concurrency.md`, policy 1.8, CONC-R01 and CONC-R02) cover application code: code that a component does not own and runs under its own locks or from its own goroutines. The Explorer has no such boundary of its own. Every package is under `internal/` or `cmd/`, so no other module supplies code to it; it loads no plugin, script or user hook. The code it does not own falls into two groups:
+
+- **Event consumers** (the browser's server-sent event stream in `internal/api/api.go` `events`, the Wails window in `internal/gui/app.go` `ServiceStartup`). They never run on an engine goroutine or under an engine lock: the hub hands each event to a subscriber's bounded channel without blocking (`internal/engine/events.go`, `publish` and `deliver`, 256 events per subscriber), a subscriber that lags misses events and gets a resync, and each consumer reads its channel on a goroutine of its own (the HTTP request's, or the GUI's forwarder). `TestHubSlowSubscriber` and `TestEventsResume` pin this (L11, L12).
+- **Callbacks the engine passes into go-iec61850 and go-mms**: the go-mms `Metrics` and `RawHook` of each association (`recorder.ObserveRequest` in `internal/engine/session.go`, `recorder.hook` in `internal/engine/wire.go`), the go-iec61850 report `OnOverflow` (`internal/engine/commission_reports.go`, an atomic counter), the proxy `Dialer` (`internal/proxy`) and the slog logger. These are the libraries' application-code boundaries, not the Explorer's: what the libraries hold when they call them is covered by their own policy 1.8 reviews (otfabric/engineering `audit/reviews/policy-1.8/go-mms.md`, `go-iec61850.md`). The Explorer's side of the contract: each callback returns promptly, takes only the recorder's own leaf mutex (no I/O, no other lock, no call back into the client), and none calls `Close` or `Abort`. Reports reach the user interface through go-iec61850's bounded queue (`QueueSize` 256, drops counted) and the engine's own delivery goroutine (`Engine.deliver`), which publishes to the hub.
+
+| Row | Reason it does not apply |
+|---|---|
+| C1 A callback blocks indefinitely | n/a: no application code runs on an engine goroutine. A consumer that stops reading blocks only its own goroutine and loses events to a resync (`TestHubSlowSubscriber`) |
+| C2 A callback re-enters the API that called it | n/a: no component calls code it does not own and then accepts a call back from it; the event consumers call the `Service` as ordinary clients, with no engine lock held |
+| C3 A callback calls another API of the library | n/a: as C2; no engine lock is held while a consumer runs, so there is no lock order to invert |
+| C4 A callback calls `Close` | n/a: no callback of the Explorer's; a consumer's `CloseSession` is an ordinary request. `Engine.Close` waits for its own goroutines within 5 s (`TestCloseWaitsForGoroutines`, L15) |
+| C5 Every execution reservation is occupied | n/a: no execution reservation for code the Explorer does not own. Its own limits are `MaxSessions`, the report subscriptions per grant and the hub's buffer, each tested (L12, L13) |
+| C6 Timeouts repeat under sustained load | n/a: no callback runs under a timeout of the Explorer's; IED requests time out in go-mms (`RequestTimeout`), and a timed-out request leaves no engine goroutine (L6) |
+| C7 A result arrives after its deadline, session end or `Close` | n/a: the Explorer applies no result of code it does not own. A late IED answer is go-mms's (L7) |
+| C8 An observer or event consumer blocks or fails during a state change | n/a as a callback: events are published after the change is committed, to bounded channels, without blocking; a consumer that stops reading cannot change or delay the engine's state (`TestHubSlowSubscriber`, `TestEventsResume`) |
+| C9 A store commits and then fails or stops responding | n/a: no application-supplied store. Profiles, settings and the audit trail are the Explorer's own files |
+| C10 A callback panics or calls `runtime.Goexit` during a concurrent mutation | n/a: no code the Explorer does not own runs on its goroutines or under its locks |
+| C11 Shutdown while a callback is abandoned | n/a: no callback of the Explorer's to abandon; `Engine.Close` and the daemon's shutdown are bounded at 5 s (L15) |
+| C12 No callback is configured | n/a: nothing can be configured from outside the module |
+
 ## Coverage policy
 
 `TEST_PKGS` is the engine, the daemon and what they are built from. `cmd/iec61850-explorer` and `internal/gui` are excluded: the Wails shell needs a window. `codecov.yml` ignores `cmd/**`, `internal/gui/**` and `frontend/**`.
