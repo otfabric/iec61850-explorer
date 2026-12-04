@@ -209,6 +209,10 @@ type recorder struct {
 	op      uint64
 	pending []wireUnit
 	wire    *wireRing
+	// flush, per association, waits for the units its client has
+	// observed but not yet handed to the hook (go-mms delivers RawHook
+	// observations on a goroutine of its own since v1.18.0).
+	flush map[string]func(context.Context) error
 }
 
 func (r *recorder) ObserveRequest(ev mms.RequestEvent) {

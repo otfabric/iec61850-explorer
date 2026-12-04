@@ -334,12 +334,17 @@ func (e *Engine) dial(ctx context.Context, s *session, allowed []mms.Service, as
 	}
 	dctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
-	return iec61850.Dial(dctx, net.JoinHostPort(s.target.Host, strconv.Itoa(s.target.Port)), iec61850.DialOptions{
+	c, err := iec61850.Dial(dctx, net.JoinHostPort(s.target.Host, strconv.Itoa(s.target.Port)), iec61850.DialOptions{
 		Logger: e.log.With("session", s.id),
 		Cache:  iec61850.CacheLazy,
 		MMS:    mmsOpts,
 		Dialer: e.dialer(s.proxy),
 	})
+	if err != nil {
+		return nil, err
+	}
+	s.rec.setFlush(assoc, c.MMS().FlushObservations)
+	return c, nil
 }
 
 // identify asks for the IED's identity. An IED without Identify is normal;

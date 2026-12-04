@@ -78,9 +78,41 @@ func (r *recorder) hook(assoc string) func(direction string, raw []byte) {
 	}
 }
 
+// flushTimeout bounds how long commit waits for the units an
+// association's client has observed and not yet handed to the hook.
+const flushTimeout = time.Second
+
+// setFlush records the function that waits for the observations of an
+// association's client (its go-mms FlushObservations); it replaces the
+// one of the association's previous client.
+func (r *recorder) setFlush(assoc string, f func(context.Context) error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.flush == nil {
+		r.flush = map[string]func(context.Context) error{}
+	}
+	r.flush[assoc] = f
+}
+
 // commit moves the running action's units to the ring and returns its
-// number, or 0 for a session without a ring.
+// number, or 0 for a session without a ring. It first waits, at most
+// flushTimeout, for the units the clients observed during the action and
+// have not yet handed to the hook, without holding r.mu, which the hook
+// takes.
 func (r *recorder) commit() uint64 {
+	r.mu.Lock()
+	flush := make([]func(context.Context) error, 0, len(r.flush))
+	for _, f := range r.flush {
+		flush = append(flush, f)
+	}
+	r.mu.Unlock()
+	if r.wire != nil && len(flush) > 0 {
+		ctx, cancel := context.WithTimeout(context.Background(), flushTimeout)
+		for _, f := range flush {
+			_ = f(ctx) // past the bound, the late units are not kept
+		}
+		cancel()
+	}
 	r.mu.Lock()
 	units, op := r.pending, r.op
 	r.pending = nil
