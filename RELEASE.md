@@ -2,6 +2,24 @@
 
 Release notes, newest first. Each release has a section headed `## vX.Y.Z` with `**Date:**` and `**Previous release:**` lines, ending with a line `---`; the Release workflow publishes that section.
 
+## v0.14.8
+
+**Date:** 2026-12-04
+**Previous release:** v0.14.7
+
+### Fixed
+
+- **The wire view keeps the units of an action with that action on go-mms v1.18.0.** go-mms v1.18.0 hands `RawHook` observations to the hook on a goroutine of its own, so the last units of an action (typically the answer) could reach the recorder after the action was committed and were then listed with the next action, or not at all. The recorder now calls the association's `Client.FlushObservations` before it commits an action, bounded at one second; units observed later than that are not kept (docs/ARCHITECTURE.md, wire view). Test: `TestWireCommitFlushes`.
+
+### Changed
+
+- Built on go-iec61850 v1.31.0 (was v1.25.2) and go-mms v1.18.0 (was v1.16.0), in the application and in the demo set (go-iec61850 RELEASE.md v1.26.0 to v1.31.0; go-mms RELEASE.md v1.17.0 and v1.18.0). go-mms-trace stays at v0.4.8, so trace analysis output is unchanged; Observe mode's allow-list (`internal/readonly.Services`) is unchanged.
+- Report subscriptions (Commission): go-iec61850 now hands reports to the subscription on go-mms's report delivery goroutine, through a bounded queue (1024 reports), so the reads and writes of the same session are no longer held by report delivery. A subscription's `dropped` still counts the reports lost because the engine's queue was full (`OnOverflow`). Reports lost in go-mms's queue are announced by the library per client (`ReportIndication.ClientLostBefore`), not per subscription; the explorer does not show them.
+- MMS log records and `RawHook` observations of a session are delivered on a goroutine of their own (go-mms `ObservationQueue`); under a flood they are dropped and counted by go-mms instead of holding the association (see Fixed for the wire view).
+- The simulated IED and the demo IEDs: `ListenAndServe` returns at most 5 seconds after its listener stops (go-mms `ServeJoinTimeout`).
+
+---
+
 ## v0.14.7
 
 **Date:** 2026-12-04

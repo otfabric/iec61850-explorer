@@ -5,9 +5,11 @@ package engine
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -800,5 +802,35 @@ func TestTraceDemoReportComponents(t *testing.T) {
 	}
 	if named == 0 || unnamed == 0 {
 		t.Errorf("reads named %d, unnamed %d", named, unnamed)
+	}
+}
+
+// TestWireCommitFlushes: commit waits for the units a client observed
+// during the action and had not yet handed to the hook (go-mms delivers
+// RawHook observations on a goroutine of its own), and keeps them with
+// the action.
+func TestWireCommitFlushes(t *testing.T) {
+	rec := &recorder{wire: &wireRing{}}
+	hook := rec.hook(wireObserve)
+	late := make(chan struct{})
+	go func() { <-late; hook("recv", []byte{0x01}) }()
+	rec.setFlush(wireObserve, func(context.Context) error {
+		close(late)
+		for {
+			rec.mu.Lock()
+			n := len(rec.pending)
+			rec.mu.Unlock()
+			if n == 2 {
+				return nil
+			}
+			runtime.Gosched()
+		}
+	})
+	rec.start()
+	hook("send", []byte{0x01})
+	op := rec.commit()
+	rec.stop()
+	if units, _ := rec.wire.of(op); len(units) != 2 || units[1].dir != "recv" {
+		t.Fatalf("units of the action = %+v, want the request and the late answer", units)
 	}
 }
