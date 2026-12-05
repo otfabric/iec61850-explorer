@@ -183,7 +183,7 @@ A bad morning on the station bus; each problem is deliberate:
 make demo-ieds                # from the repository root, or: cd demo && go run ./ieds
 ```
 
-Serves feeder 1, feeder 2, the transformer, the busbar protection and the merging unit on `127.0.0.1:10201` to `10205` (`-base-port`, `-host`), from their CIDs on go-iec61850's server. Ctrl-C stops them. With the daemon: `bin/iec61850-explorerd --allow-target 127.0.0.1`.
+Serves feeder 1, feeder 2, the transformer, the busbar protection and the merging unit on `127.0.0.1:10201` to `10205` (`-base-port`, `-host`), from their CIDs on go-iec61850's server. Ctrl-C stops them. With the daemon: `bin/iec61850-explorerd --allow-target 127.0.0.1`. Every client of the demo comes from one host, so each IED lets one source hold 32 associations (go-mms `MaxAssociationsPerSource`, 8 by default).
 
 - **Measurements** change every 2 s (load and frequency drift); the transformer's voltage controller moves the tap changer every 44 s while `ATCC1.Auto` is on. Enable `urcbMeas` or `urcbTap` in Commission mode to watch reports arrive.
 - **Controls** (Commission mode, capability `controls`): feeder QA1 (`CTRL/CSWI1.Pos`) and QB1 (`CTRL/CSWI2.Pos`) are SBO with enhanced security; the breaker reports position, operation counter and interlocking changes, and the CommandTermination follows. **QB1 is interlocked**: it refuses (blocked-by-interlocking) while QA1 is closed; open QA1 first. Closing QA1 with QB1 open is refused too. `AA1E1Q01A1CTRL/ATCC1.Auto` is a direct control with normal security.
