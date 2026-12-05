@@ -128,3 +128,26 @@ func ref(t *testing.T, s string) iec61850.Ref {
 	}
 	return r
 }
+
+// TestAssociationsFromOneHost: a demo IED serves demoAssociationsPerSource
+// associations from 127.0.0.1 at once, more than go-mms's default share of
+// 8, and refuses the next one.
+func TestAssociationsFromOneHost(t *testing.T) {
+	i, _ := start(t, site.Feeder(1), Options{}) // the first association
+	dial := func() (*iec61850.Client, error) {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		return iec61850.Dial(ctx, i.Addr, iec61850.DialOptions{})
+	}
+	for n := 2; n <= demoAssociationsPerSource; n++ {
+		c, err := dial()
+		if err != nil {
+			t.Fatalf("association %d from one host: %v", n, err)
+		}
+		t.Cleanup(func() { _ = c.Close(context.Background()) })
+	}
+	if c, err := dial(); err == nil {
+		_ = c.Close(context.Background())
+		t.Fatalf("association %d from one host served, want it refused", demoAssociationsPerSource+1)
+	}
+}

@@ -69,6 +69,10 @@ type bankVal struct {
 	v    *mms.Value
 }
 
+// demoAssociationsPerSource is the associations one source may hold on a
+// demo IED (go-mms ServerOptions.MaxAssociationsPerSource).
+const demoAssociationsPerSource = 32
+
 // Boot is how long before the IED's clock the demo IEDs were last
 // started: the time stamps of values that have not changed since.
 const Boot = 3*time.Hour + 17*time.Minute + 41*time.Second + 231*time.Millisecond
@@ -103,7 +107,11 @@ func Start(d *site.IED, addr string, o Options) (*IED, error) {
 		Logger:       o.Logger,
 		Identity:     &iec61850.ServerIdentity{Vendor: site.Manufacturer, Model: d.Type, Revision: rev},
 		FileProvider: newFiles(d),
-		MMS:          mms.ServerOptions{JournalProvider: jp, Logger: o.Logger},
+		// The demo IEDs listen on 127.0.0.1 by default, so every client of a
+		// demo (the explorer's sessions, iec61850ctl, other tools) is one
+		// source. go-mms allows 8 associations per source by default; the
+		// explorer alone may hold 8 sessions, so a demo shares 32.
+		MMS: mms.ServerOptions{JournalProvider: jp, Logger: o.Logger, MaxAssociationsPerSource: demoAssociationsPerSource},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("ied %s: server: %w", d.Name, err)

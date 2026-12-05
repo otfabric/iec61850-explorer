@@ -2,6 +2,27 @@
 
 Release notes, newest first. Each release has a section headed `## vX.Y.Z` with `**Date:**` and `**Previous release:**` lines, ending with a line `---`; the Release workflow publishes that section.
 
+## v0.14.9
+
+**Date:** 2026-12-05
+**Previous release:** v0.14.8
+
+### Security
+
+The go-mms releases between them fix these advisories in the MMS server, which only the demo set's IEDs run (`make demo-ieds`, 127.0.0.1); the explorer itself is an MMS client and does not listen:
+
+- GHSA-933x-v2w2-8wqf (go-mms v1.20.0): application logging and security events held handshake places and association slots that other peers need.
+- GHSA-xw5f-m965-5xg8 (go-mms v1.22.0): by default one unauthenticated source could hold every association slot and keep other clients out. The demo IEDs set their own share of 32 (see Changed).
+
+### Changed
+
+- Built on go-iec61850 v1.33.0 (was v1.31.0) and go-mms v1.23.0 (was v1.18.0), in the application and in the demo set (go-iec61850 RELEASE.md v1.32.0 to v1.33.0; go-mms RELEASE.md v1.19.0 to v1.23.0). go-mms-trace stays at v0.4.8, so trace analysis output is unchanged; Observe mode's allow-list (`internal/readonly.Services`) is unchanged.
+- Sessions: each `Transport.Send` of an association is bounded (go-mms `DialOptions.SendTimeout`, 5 s); a write that does not complete in time ends the session. A session's `Close` waits for a running report callback at most 5 s.
+- **Demo IEDs serve 32 associations from one host.** go-mms v1.22.0 lets one source (an IPv4 address, an IPv6 /64) hold at most 8 associations of a server by default. The demo IEDs listen on 127.0.0.1, so every client of a demo (the explorer's sessions, up to 8 by default, iec61850ctl and other tools) is one source; they set `MaxAssociationsPerSource` to 32. Test: `TestAssociationsFromOneHost`.
+- The demo IEDs' log records are written by a log goroutine of the server (go-iec61850 v1.32.0, go-mms v1.20.0); `Close` waits for them at most 5 s.
+
+---
+
 ## v0.14.8
 
 **Date:** 2026-12-04
