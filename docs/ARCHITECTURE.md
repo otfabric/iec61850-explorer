@@ -108,6 +108,7 @@ Connecting:
 - `OpenSession` dials with the session timeout, asks Identify (an IED without it is normal), and builds the model tree with `TreeWithOptions{IncludeFCs: true}` (GetNameList per logical device). The tree is indexed; `Browse` answers from it without talking to the IED.
 - A session's user actions are serialised by a mutex, so the requests the recorder sees during an action belong to it.
 - When the association ends without the user closing it, the session becomes `lost`, keeps its tree for browsing and refuses reads. Closing a lost session forgets it; at most 16 lost sessions are kept.
+- A request that times out (the session timeout) keeps its place on the association until the IED answers it. If the IED has not answered it 30 s later, the association ends (go-mms v1.24.0, through go-iec61850 v1.34.0) and the session becomes `lost` with a timeout error that names the request left unanswered. This includes the report subscription cleanup that go-iec61850 gives up after 5 s when a subscription is closed.
 - Reads take FC-qualified references (`LD/LN.DO.DA[FC]`). They go out 32 per MMS Read (`ReadMultiple`), and a batch that fails as a whole is read again one reference at a time (`ReadRaw`); a reference's MMS type comes from GetVariableAccessAttributes, cached per reference, and names the components of a structure. A failed reference fails alone.
 
 ## 5. Observe mode
