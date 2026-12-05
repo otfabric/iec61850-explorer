@@ -2,6 +2,28 @@
 
 Release notes, newest first. Each release has a section headed `## vX.Y.Z` with `**Date:**` and `**Previous release:**` lines, ending with a line `---`; the Release workflow publishes that section.
 
+## v0.15.0
+
+**Date:** 2026-12-05
+**Previous release:** v0.14.9
+
+Built on go-iec61850 v1.34.1 (was v1.33.0) and go-mms v1.24.0 (was v1.23.0), in the application and in the demo set. A minor release: a session whose IED leaves a request unanswered is now lost (see Breaking).
+
+### Breaking
+
+- **A request the IED leaves unanswered ends the session.** A request that times out (the session timeout) still holds its place on the association until the IED answers it. If the IED has not answered it 30 s later, the association now ends (go-mms v1.24.0, through go-iec61850 v1.34.0), and the session becomes `lost` with a timeout error that names the request left unanswered. This includes the report subscription cleanup that go-iec61850 gives up after 5 s when a subscription is closed. A lost session keeps its tree; open a new session to go on. Before, the session stayed connected with the request outstanding, and later requests could wait behind it (docs/ARCHITECTURE.md, Connecting).
+
+### Changed
+
+- go-iec61850 v1.34.0 refuses a negative MMS association, write or handshake timeout, and a negative abandoned-request timeout, before it serves or dials. The explorer and the demo IEDs set none of them, so nothing changes for them.
+- go-iec61850 v1.34.1 changes the GOOSE publisher and subscriber; the explorer uses neither (trace analysis is go-mms-trace's, unchanged at v0.4.8), and the demo set builds its GOOSE frames itself.
+
+### Documentation
+
+- docs/ARCHITECTURE.md (Connecting): a request left unanswered ends the session.
+
+---
+
 ## v0.14.9
 
 **Date:** 2026-12-05
