@@ -7,6 +7,7 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"github.com/otfabric/go-mms"
+	"github.com/otfabric/go-mms-trace/trace"
 
 	"github.com/otfabric/iec61850-explorer/internal/model"
 	"github.com/otfabric/iec61850-explorer/internal/service"
@@ -443,6 +445,17 @@ func TestTraceDamagedAndInvalid(t *testing.T) {
 	if _, err := e.OpenTrace(ctx, big); service.CodeOf(err) != service.CodeLimitExceeded {
 		t.Errorf("over limit: %v", err)
 	}
+	// A capture past the bound after decompression, plain or gzip, is
+	// refused as too large, not as an invalid file.
+	saved := traceMaxBytes
+	traceMaxBytes = 4 << 10
+	for _, f := range []model.File{fixture(t, "substation.pcap"), {Name: "substation.pcap.gz", Data: gz.Bytes()}} {
+		_, err := e.OpenTrace(ctx, model.OpenTraceRequest{File: f})
+		if service.CodeOf(err) != service.CodeLimitExceeded || !errors.Is(err, trace.ErrLimit) {
+			t.Errorf("%s past %d bytes after decompression: %v", f.Name, traceMaxBytes, err)
+		}
+	}
+	traceMaxBytes = saved
 	// The number of trace sessions is bounded.
 	for e.traceSessions() < model.MaxTraceSessions {
 		openTrace(t, e, fixture(t, "adsc-zeek_read.pcap"))
