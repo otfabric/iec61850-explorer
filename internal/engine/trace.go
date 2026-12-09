@@ -85,6 +85,11 @@ func tracePorts(ports []int) ([]uint16, []int, error) {
 	return out, shown, nil
 }
 
+// traceMaxBytes bounds a capture after decompression, as model.MaxTraceBytes
+// bounds the file: go-mms-trace's own default (about 136 MiB) would refuse
+// plain captures the Explorer accepts. A variable so that tests can lower it.
+var traceMaxBytes int64 = model.MaxTraceBytes
+
 // OpenTrace implements service.Service.
 func (e *Engine) OpenTrace(ctx context.Context, req model.OpenTraceRequest) (model.SessionInfo, error) {
 	f := req.File
@@ -101,10 +106,13 @@ func (e *Engine) OpenTrace(ctx context.Context, req model.OpenTraceRequest) (mod
 	if err := e.roomForTrace(); err != nil {
 		return model.SessionInfo{}, err
 	}
-	res, err := trace.Analyze(ctx, bytes.NewReader(f.Data), trace.Options{Ports: ports})
+	res, err := trace.Analyze(ctx, bytes.NewReader(f.Data), trace.Options{Ports: ports, MaxBytes: traceMaxBytes})
 	var damage error
 	switch {
 	case err == nil:
+	case errors.Is(err, trace.ErrLimit):
+		return model.SessionInfo{}, &service.Error{Code: service.CodeLimitExceeded,
+			Message: fmt.Sprintf("%s is larger than %d MiB after decompression", displayName(f.Name), traceMaxBytes>>20), Err: err}
 	case errors.Is(err, trace.ErrCorrupt) && res != nil:
 		damage = err
 	case errors.Is(err, trace.ErrFormat):

@@ -2,6 +2,31 @@
 
 Release notes, newest first. Each release has a section headed `## vX.Y.Z` with `**Date:**` and `**Previous release:**` lines, ending with a line `---`; the Release workflow publishes that section.
 
+## v0.16.0
+
+**Date:** 2026-12-09
+**Previous release:** v0.15.0
+
+Built on go-mms v1.26.0 (was v1.24.0), go-iec61850 v1.36.0 (was v1.34.1) and go-mms-trace v0.5.4 (was v0.4.8), in the application and in the demo set. A minor release: a gzip capture is read to at most 256 MiB after decompression (see Breaking).
+
+### Breaking
+
+- **A capture is analysed to at most 256 MiB after decompression.** Before: the file was at most 256 MiB, and go-mms-trace v0.4.8 read a gzip capture to 16 GiB after decompression. Now: `OpenTrace` passes the Explorer's own limit as `trace.Options.MaxBytes`, so a capture that goes on past 256 MiB after decompression is refused with `limit_exceeded` ("… is larger than 256 MiB after decompression") and no session opens. go-mms-trace v0.5.0 lowered its own default to about 136 MiB; without the option, plain captures from 136 to 256 MiB, which the Explorer accepts, would have been refused. Who notices: users who open a gzip capture that expands past 256 MiB. Migration: open a smaller capture, or one cut into parts.
+
+### Changed
+
+- **Dependencies:** go-mms v1.26.0, go-iec61850 v1.36.0, go-mms-trace v0.5.4 (go-cotp v1.4.4 follows). go-mms v1.25.0 and v1.26.0 change its server (per-source shares, the Authorizer's bound, the wait for a transport's `Close`) and let a client whose association ends on its own close its transport without waiting; go-mms-trace v0.4.9 to v0.5.4 do not change what a capture decodes to. The demo IEDs' share of 32 with an association bound of 1024 is within go-mms v1.25.0's rule.
+
+### Tests
+
+- `TestTraceDamagedAndInvalid`: a plain and a gzip capture past a lowered bound after decompression are refused with `limit_exceeded`, wrapping `trace.ErrLimit`.
+
+### Documentation
+
+- docs/ARCHITECTURE.md (trace sessions), SECURITY.md (the capture bound).
+
+---
+
 ## v0.15.0
 
 **Date:** 2026-12-05
