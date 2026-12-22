@@ -2,6 +2,20 @@
 
 Release notes, newest first. Each release has a section headed `## vX.Y.Z` with `**Date:**` and `**Previous release:**` lines, ending with a line `---`; the Release workflow publishes that section.
 
+## v0.16.1
+
+**Date:** 2026-12-22
+**Previous release:** v0.16.0
+
+Built on go-mms v1.28.1 (was v1.26.0), go-iec61850 v1.38.0 (was v1.36.0) and go-mms-trace v0.5.5 (was v0.5.4), in the application and in the demo set. No change to the Explorer's own code.
+
+### Changed
+
+- **Dependencies.** The new versions fix GHSA-gv32-c6h7-69c6, GHSA-wm37-c7cq-89w6 and GHSA-xc3p-9vpr-xvc7 (go-mms) and GHSA-g46p-j3mx-gfc3 and GHSA-47cr-rr9r-h75r (go-iec61850). All are in the libraries' MMS servers. The Explorer is an MMS client and runs no MMS server; the demo IEDs do, on 127.0.0.1. The regenerated demo set is unchanged, and a capture decodes to the same.
+- The repository moves to otfabric/engineering policy 1.11 (checker v1.11.2).
+
+---
+
 ## v0.16.0
 
 **Date:** 2026-12-09
