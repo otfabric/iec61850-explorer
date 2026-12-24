@@ -2,6 +2,19 @@
 
 Release notes, newest first. Each release has a section headed `## vX.Y.Z` with `**Date:**` and `**Previous release:**` lines, ending with a line `---`; the Release workflow publishes that section.
 
+## v0.16.2
+
+**Date:** 2026-12-24
+**Previous release:** v0.16.1
+
+Built on go-iec61850 v1.38.1 (was v1.38.0) and go-mms-trace v0.5.6 (was v0.5.5), in the application and in the demo set. No change to the Explorer's own code.
+
+### Changed
+
+- **Dependencies.** go-iec61850 v1.38.1 changes which setting group an error names when a server model is built from SCL, which only the demo IEDs do.
+
+---
+
 ## v0.16.1
 
 **Date:** 2026-12-22

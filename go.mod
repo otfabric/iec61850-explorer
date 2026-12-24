@@ -4,10 +4,10 @@ go 1.26.0
 
 require (
 	github.com/otfabric/go-cotp v1.4.4
-	github.com/otfabric/go-iec61850 v1.38.0
+	github.com/otfabric/go-iec61850 v1.38.1
 	github.com/otfabric/go-iec61850-model v0.10.3
 	github.com/otfabric/go-mms v1.28.1
-	github.com/otfabric/go-mms-trace v0.5.5
+	github.com/otfabric/go-mms-trace v0.5.6
 	github.com/wailsapp/wails/v3 v3.0.0-beta.29
 )
 
