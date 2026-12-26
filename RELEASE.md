@@ -2,6 +2,20 @@
 
 Release notes, newest first. Each release has a section headed `## vX.Y.Z` with `**Date:**` and `**Previous release:**` lines, ending with a line `---`; the Release workflow publishes that section.
 
+## v0.16.3
+
+**Date:** 2026-12-26
+**Previous release:** v0.16.2
+
+Built on go-mms v1.28.2 (was v1.28.1), go-iec61850 v1.39.1 (was v1.38.1) and go-mms-trace v0.5.7 (was v0.5.6), in the application and in the demo set. No change to the Explorer's own code.
+
+### Changed
+
+- **Dependencies.** go-mms v1.28.2 fixes when `Close` of a client returns while a callback blocks. go-iec61850 v1.39 adds the second form of the APDU length of R-GOOSE and R-SV, which the Explorer does not use.
+
+
+---
+
 ## v0.16.2
 
 **Date:** 2026-12-24
